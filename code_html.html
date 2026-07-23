@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Route & Path Finder</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --bg: #f5f6fa;
+            --panel-bg: #ffffff;
+            --text: #2f3640;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: var(--primary-dark);
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            margin-top: 0;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        /* Input Form Panels */
+        .panel {
+            flex: 1;
+            min-width: 320px;
+            background: var(--panel-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .panel-title {
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: #333;
+            border-bottom: 2px solid #f1f2f6;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #718093;
+        }
+
+        input, select {
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #dcdde1;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 11px 15px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+        }
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+
+        /* Lists Display */
+        .data-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #f1f2f6;
+            border-radius: 6px;
+            padding: 10px;
+            background: #fafafa;
+            font-size: 0.9rem;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #f1f2f6;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Result display */
+        .result-box {
+            background: #ebf5fb;
+            border-left: 5px solid var(--primary);
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .result-box h3 {
+            margin: 0 0 5px 0;
+            color: var(--primary-dark);
+        }
+
+        .path-output {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 10px 0;
+            letter-spacing: 1px;
+        }
+
+        .cost-output {
+            font-size: 1.1rem;
+            color: #27ae60;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🗺️ Dynamic Route Finder (Dijkstra's Path Solver)</h1>
+    <p class="subtitle">Enter your own nodes, connections, and costs to instantly calculate the shortest path and travel time.</p>
+
+    <div class="container">
+        
+        <!-- STEP 1: Add Nodes & Edges -->
+        <div class="panel">
+            <div class="panel-title">1. Add Nodes & Edges</div>
+
+            <!-- Node Input -->
+            <div class="input-group">
+                <label for="node-name">Node Name or ID:</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="node-name" placeholder="e.g., A, B, Node 1, Station">
+                    <button onclick="addNode()">Add Node</button>
+                </div>
+            </div>
+
+            <!-- Current Nodes List -->
+            <label>Added Nodes:</label>
+            <div id="nodes-display" class="data-list">No nodes added yet</div>
+
+            <hr style="border: 0; border-top: 1px solid #f1f2f6; margin: 10px 0;">
+
+            <!-- Connection/Edge Input -->
+            <div class="input-group">
+                <label>Create Path/Connection:</label>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <select id="edge-from" style="flex: 1;"></select>
+                    <span style="align-self: center;">➔</span>
+                    <select id="edge-to" style="flex: 1;"></select>
+                    <input type="number" id="edge-cost" placeholder="Cost/Time (Minutes)" style="width: 110px;">
+                </div>
+                <button class="btn-success" onclick="addEdge()" style="margin-top: 8px;">Add Connection</button>
+            </div>
+
+            <!-- Current Connections List -->
+            <label>Added Connections:</label>
+            <div id="edges-display" class="data-list">No connections added yet</div>
+        </div>
+
+        <!-- STEP 2: Find Shortest Path -->
+        <div class="panel">
+            <div class="panel-title">2. Find Shortest Path</div>
+            
+            <div class="input-group">
+                <label for="route-start">Start Node:</label>
+                <select id="route-start"></select>
+            </div>
+
+            <div class="input-group">
+                <label for="route-target">Target Node:</label>
+                <select id="route-target"></select>
+            </div>
+
+            <button class="btn-success" onclick="calculateShortestPath()" style="font-size: 1.1rem; padding: 12px;">🔍 Find Shortest Path</button>
+
+            <!-- Final Result Output Box -->
+            <div class="result-box">
+                <h3>Result (Calculated Route)</h3>
+                <div id="path-result" class="path-output">Enter nodes and connections, then click the button</div>
+                <div id="cost-result" class="cost-output">Total time: - minutes</div>
+            </div>
+            
+            <button class="btn-secondary" onclick="clearAllData()" style="background-color: #7f8c8d; margin-top: auto;">🧹 Clear All Data (Reset)</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Graph state
+        let nodes = []; // List of node names/IDs
+        let adjacencyList = {}; // { node: [ { to, cost } ] }
+
+        // Dropdown elements updating helper
+        function updateDropdowns() {
+            const edgeFrom = document.getElementById('edge-from');
+            const edgeTo = document.getElementById('edge-to');
+            const routeStart = document.getElementById('route-start');
+            const routeTarget = document.getElementById('route-target');
+
+            // Clear old values
+            edgeFrom.innerHTML = '';
+            edgeTo.innerHTML = '';
+            routeStart.innerHTML = '';
+            routeTarget.innerHTML = '';
+
+            nodes.forEach(node => {
+                // Add to Edge From
+                let opt1 = document.createElement('option');
+                opt1.value = node; opt1.textContent = node;
+                edgeFrom.appendChild(opt1);
+
+                // Add to Edge To
+                let opt2 = document.createElement('option');
+                opt2.value = node; opt2.textContent = node;
+                edgeTo.appendChild(opt2);
+
+                // Add to Route Start
+                let opt3 = document.createElement('option');
+                opt3.value = node; opt3.textContent = node;
+                routeStart.appendChild(opt3);
+
+                // Add to Route Target
+                let opt4 = document.createElement('option');
+                opt4.value = node; opt4.textContent = node;
+                routeTarget.appendChild(opt4);
+            });
+        }
+
+        // Add Node Action
+        function addNode() {
+            const nodeInput = document.getElementById('node-name');
+            const nodeName = nodeInput.value.trim();
+
+            if (!nodeName) {
+                alert("Please enter a node name or ID!");
+                return;
+            }
+
+            if (nodes.includes(nodeName)) {
+                alert("This node has already been added!");
+                return;
+            }
+
+            nodes.push(nodeName);
+            adjacencyList[nodeName] = [];
+            nodeInput.value = '';
+
+            // Update UI list
+            renderNodesList();
+            updateDropdowns();
+        }
+
+        function renderNodesList() {
+            const display = document.getElementById('nodes-display');
+            if (nodes.length === 0) {
+                display.innerHTML = 'No nodes added yet';
+                return;
+            }
+            display.innerHTML = nodes.map(n => `<div class="list-item"><span>📍 ${n}</span></div>`).join('');
+        }
+
+        // Add Connection (Edge) Action
+        function addEdge() {
+            const from = document.getElementById('edge-from').value;
+            const to = document.getElementById('edge-to').value;
+            const costInput = document.getElementById('edge-cost');
+            const cost = parseInt(costInput.value);
+
+            if (!from || !to) {
+                alert("Please add nodes first!");
+                return;
+            }
+
+            if (from === to) {
+                alert("Cannot connect a node to itself!");
+                return;
+            }
+
+            if (isNaN(cost) || cost < 0) {
+                alert("Please enter a valid positive cost or time!");
+                return;
+            }
+
+            // Check if connection already exists
+            const existing = adjacencyList[from].find(e => e.to === to);
+            if (existing) {
+                existing.cost = cost; // update
+            } else {
+                adjacencyList[from].push({ to: to, cost: cost });
+                // দ্বিমুখী যাতায়াতের সুবিধার্থে অপরদিক থেকেও যোগ করে দেওয়া হলো
+                adjacencyList[to].push({ to: from, cost: cost });
+            }
+
+            costInput.value = '';
+            renderEdgesList();
+        }
+
+        function renderEdgesList() {
+            const display = document.getElementById('edges-display');
+            let html = '';
+            let printed = new Set();
+
+            nodes.forEach(u => {
+                adjacencyList[u].forEach(edge => {
+                    // ডবল এন্ট্রি এড়ানোর জন্য ইউনিকনেস চেক
+                    let key = [u, edge.to].sort().join('-');
+                    if (!printed.has(key)) {
+                        html += `<div class="list-item"><span>🛣️ ${u} ↔ ${edge.to}</span> <span><b>${edge.cost} মিনিট</b></span></div>`;
+                        printed.add(key);
+                    }
+                });
+            });
+
+            display.innerHTML = html || 'No connections added yet';
+        }
+
+        // DIJKSTRA ALGORITHM IMPLEMENTATION
+        function calculateShortestPath() {
+            const start = document.getElementById('route-start').value;
+            const target = document.getElementById('route-target').value;
+
+            if (!start || !target) {
+                alert("Please select start and target nodes!");
+                return;
+            }
+
+            if (start === target) {
+                document.getElementById('path-result').textContent = start;
+                document.getElementById('cost-result').textContent = "Total time: 0 minutes (You are at the destination)";
+                return;
+            }
+
+            // Dijkstra structures
+            const distances = {};
+            const parent = {};
+            const visited = {};
+
+            nodes.forEach(node => {
+                distances[node] = Infinity;
+                visited[node] = false;
+            });
+
+            distances[start] = 0;
+
+            for (let i = 0; i < nodes.length; i++) {
+                // Find minimum distance unvisited node
+                let u = null;
+                nodes.forEach(node => {
+                    if (!visited[node] && (u === null || distances[node] < distances[u])) {
+                        u = node;
+                    }
+                });
+
+                if (u === null || distances[u] === Infinity) break;
+                visited[u] = true;
+
+                if (u === target) break;
+
+                adjacencyList[u].forEach(neighbor => {
+                    const v = neighbor.to;
+                    const alt = distances[u] + neighbor.cost;
+                    if (alt < distances[v]) {
+                        distances[v] = alt;
+                        parent[v] = u;
+                    }
+                });
+            }
+
+            // Display Results
+            const pathDisplay = document.getElementById('path-result');
+            const costDisplay = document.getElementById('cost-result');
+
+            if (distances[target] === Infinity) {
+                pathDisplay.textContent = "No path found! 🚫";
+                pathDisplay.style.color = "var(--danger)";
+                costDisplay.textContent = "Please ensure connections are properly set up between nodes.";
+            } else {
+                // Reconstruct Path
+                const path = [];
+                let curr = target;
+                while (curr) {
+                    path.push(curr);
+                    curr = parent[curr];
+                }
+                path.reverse();
+
+                pathDisplay.textContent = path.join(" ➔ ");
+                pathDisplay.style.color = "var(--text)";
+                costDisplay.textContent = `🎉 Total time: ${distances[target]} minutes`;
+            }
+        }
+
+        // Reset Everything
+        function clearAllData() {
+            nodes = [];
+            adjacencyList = {};
+            document.getElementById('nodes-display').innerHTML = 'No nodes added yet';
+            document.getElementById('edges-display').innerHTML = 'No connections added yet';
+            document.getElementById('path-result').textContent = 'Select start and target nodes and click the button';
+            document.getElementById('cost-result').textContent = 'Total time: - minutes';
+            updateDropdowns();
+        }
+    </script>
+</body>
+</html>
